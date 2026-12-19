@@ -472,7 +472,7 @@
           <div class="stat-lbl">Phần thi</div>
         </div>
         <div class="stat-box">
-          <div class="stat-num" id="durationStat">120'</div>
+          <div class="stat-num">120'</div>
           <div class="stat-lbl">Thời gian</div>
         </div>
       </div>
@@ -483,7 +483,7 @@
       <h2 style="margin:0 0 14px;font-size:1.12rem;color:#3a2a44;">📝 Thông tin thí sinh</h2>
       <div class="form-group">
         <label for="stName">Họ và tên</label>
-        <input id="stName" type="text" placeholder="Ví dụ: Phạm Thị Trang" />
+        <input id="stName" type="text" placeholder="Ví dụ: Nguyễn Thu Trang" />
       </div>
       <div class="form-group">
         <label for="stId">Mã sinh viên</label>
@@ -509,7 +509,7 @@
           <div class="student-meta" id="headerMeta">MSV · Lớp</div>
         </div>
       </div>
-      <div class="timer-pill" id="timerPill">⏱ 120:00</div>
+      <div class="timer-pill" id="timerPill">⏱ 60:00</div>
     </div>
   </div>
 
@@ -531,9 +531,6 @@
 </div>
 
 <script>
-// ==================== CẤU HÌNH THỜI GIAN LÀM BÀI ====================
-const QUIZ_MINUTES = 120; // Đổi số phút tại đây (VD: 60, 90, 120)
-
 // ==================== DỮ LIỆU ĐỌC HIỂU (PART 4) ====================
 const PASSAGES = {
   p1: {
@@ -916,11 +913,11 @@ const QUIZ_DATA = [
 
 // ==================== TRẠNG THÁI ỨNG DỤNG ====================
 const LETTERS = ["A", "B", "C", "D"];
-let activeQuestions = [];
-let userAnswers = {};
+let activeQuestions = [];      // Danh sách câu đang thi (có thể là toàn bộ hoặc chỉ câu sai)
+let userAnswers = {};          // { uid: selectedShuffledIndex }
 let currentPartId = "vocab";
 let submitted = false;
-let timerSeconds = QUIZ_MINUTES * 60;
+let timerSeconds = 120 * 60;
 let timerInterval = null;
 let studentInfo = { name: "", id: "", cls: "" };
 
@@ -933,11 +930,9 @@ function shuffleArray(arr) {
   return copy;
 }
 
+// Khởi tạo dữ liệu trang chờ
 function initLanding() {
   document.getElementById("totalQuestionsStat").textContent = QUIZ_DATA.length;
-  const durationEl = document.getElementById("durationStat");
-  if (durationEl) durationEl.textContent = `${QUIZ_MINUTES}'`;
-
   const preview = document.getElementById("partsPreview");
   preview.innerHTML = PARTS.map(part => {
     const count = QUIZ_DATA.filter(q => q.p === part.id).length;
@@ -945,6 +940,7 @@ function initLanding() {
   }).join("");
 }
 
+// Chuẩn bị bộ câu hỏi (xáo trộn Part 1,2,3; giữ nguyên thứ tự Reading; xáo trộn đáp án A/B/C/D)
 function buildSession(sourceQuestions) {
   const grouped = { vocab: [], grammar: [], social: [], reading: [] };
   sourceQuestions.forEach((item, idx) => {
@@ -963,6 +959,7 @@ function buildSession(sourceQuestions) {
     });
   });
 
+  // Trộn thứ tự câu ở Part 1, 2, 3; KHÔNG trộn Part 4 (Reading)
   grouped.vocab = shuffleArray(grouped.vocab);
   grouped.grammar = shuffleArray(grouped.grammar);
   grouped.social = shuffleArray(grouped.social);
@@ -990,10 +987,11 @@ function startNewAttempt(sourceList) {
   activeQuestions = buildSession(sourceList);
   userAnswers = {};
   submitted = false;
-  timerSeconds = QUIZ_MINUTES * 60;
+  timerSeconds = 60 * 60;
   document.getElementById("resultBanner").classList.add("hidden");
   document.getElementById("btnSubmit").classList.remove("hidden");
 
+  // Chọn part đầu tiên có câu hỏi
   const firstPart = PARTS.find(p => activeQuestions.some(q => q.p === p.id));
   currentPartId = firstPart ? firstPart.id : "vocab";
 
@@ -1013,7 +1011,7 @@ function startTimer() {
     updateTimerUI();
     if (timerSeconds <= 0) {
       clearInterval(timerInterval);
-      alert(`Hết thời gian ${QUIZ_MINUTES} phút! Hệ thống tự động nộp bài.`);
+      alert("Hết thời gian 60 phút! Hệ thống tự động nộp bài.");
       submitQuiz();
     }
   }, 1000);
@@ -1109,6 +1107,7 @@ function renderQuestions() {
 
   container.innerHTML = html;
 
+  // Cập nhật nút prev/next
   const availParts = PARTS.filter(p => activeQuestions.some(q => q.p === p.id));
   const curIdx = availParts.findIndex(p => p.id === currentPartId);
   document.getElementById("btnPrevPart").disabled = curIdx <= 0;
